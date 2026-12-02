@@ -38,6 +38,7 @@ import { computed, nextTick, type CSSProperties } from "vue";
 import { useThemeVars } from "naive-ui";
 import { useNavScroll } from "@/composables/useNavScroll";
 import { isSvgIcon } from "@/utils/pageIcon";
+import { useDataStore } from "@/stores/data";
 
 const props = withDefaults(
     defineProps<{
@@ -52,10 +53,13 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: "select", page: PageType): void }>();
 
 const themeVars = useThemeVars();
+const dataStore = useDataStore();
 const primaryColor = computed(() => themeVars.value.primaryColor);
 const count = computed(() => props.pages.length);
 const activeUUID = computed(() => props.modelValue);
 const scrolling = computed(() => count.value > 5);
+/** 桌面端窗口够宽，但抽屉预览仍按实际容器均分 */
+const fixedWidth = computed(() => !dataStore.isSmallScreen && !props.preview);
 const { scrollRef, canLeft, canRight } = useNavScroll(count, activeUUID);
 
 const maskStyle = computed<CSSProperties>(() => {
@@ -74,6 +78,9 @@ const maskStyle = computed<CSSProperties>(() => {
 
 const itemStyle = (uuid: string): CSSProperties => {
     const activeColor = uuid === props.modelValue ? primaryColor.value : undefined;
+    if (fixedWidth.value) {
+        return { flex: "0 0 132px", width: "132px", maxWidth: "132px", color: activeColor };
+    }
     if (scrolling.value) {
         return { flex: "0 0 20%", maxWidth: "20%", color: activeColor };
     }
@@ -235,5 +242,23 @@ defineExpose({ scrollToActive: () => scrollRef.value?.querySelector<HTMLElement>
 .is-preview {
     margin-top: 0;
     padding-bottom: 0;
+}
+
+/* 桌面端：导航与页面内容共用同一条 1120px 中轴 */
+@media (min-width: 768px) {
+    .nav-bar {
+        width: 100%;
+        max-width: 1120px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .nav-scroll {
+        justify-content: center;
+    }
+
+    .is-scroll .nav-scroll {
+        justify-content: flex-start;
+    }
 }
 </style>
